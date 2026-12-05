@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TorrentGlide-Setup.pkg; build.ts fills in the version. For the current user
+     only (enable_currentUserHome), so Installer asks for no password and runs
+     the scripts as the user. The package has no payload: its postinstall runs
+     install.sh. welcome.html and conclusion.html are in resources/<lang>.lproj. -->
+<installer-gui-script minSpecVersion="2">
+    <title>TorrentGlide</title>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <choices-outline>
+        <line choice="default"/>
+    </choices-outline>
+    <choice id="default" title="TorrentGlide">
+        <pkg-ref id="io.github.torrentglide.setup"/>
+    </choice>
+    <pkg-ref id="io.github.torrentglide.setup" version="@VERSION@" onConclusion="none">component.pkg</pkg-ref>
+</installer-gui-script>

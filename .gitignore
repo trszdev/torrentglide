@@ -9,3 +9,7 @@ range-player/dist
 
 # OS / editor noise
 .DS_Store
+
+# torrentglide-host build output and rqbit downloads
+torrentglide-host/dist
+torrentglide-host/packages/.cache

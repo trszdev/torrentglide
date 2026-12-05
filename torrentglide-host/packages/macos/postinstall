@@ -1,0 +1,21 @@
+#!/bin/sh
+# TorrentGlide-Setup.pkg: runs install.sh with the rqbit that ships beside
+# this script (signed with the Developer ID, notarized with the package), so
+# nothing is downloaded.
+#
+# The package installs into the user's home only (distribution.xml), so
+# Installer runs this as that user, without an administrator password. Its
+# output goes to Installer's log (Window > Installer Log), and when it fails,
+# so does the installation.
+
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+# $2 is where the package goes: the home folder.
+HOME=${HOME:-$2}
+export HOME
+if [ "$(id -u)" = 0 ]; then
+	# Installer ran this as root after all: install for whoever is at the screen.
+	user=$(stat -f %Su /dev/console)
+	exec sudo -u "$user" -H /bin/sh "$here/install.sh" --rqbit "$here/rqbit"
+fi
+exec /bin/sh "$here/install.sh" --rqbit "$here/rqbit"

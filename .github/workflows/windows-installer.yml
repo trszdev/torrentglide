@@ -1,0 +1,74 @@
+# Builds TorrentGlide-Setup.exe from this repo's sources and, once SignPath
+# is set up, has SignPath sign it (free code signing for open-source projects,
+# certificate by SignPath Foundation). See torrentglide-host/README.md,
+# "Signing the .exe".
+#
+# Without the SignPath settings it stops after the build: the unsigned .exe is
+# the artifact "TorrentGlide-Setup-unsigned". With them, a signing request waits
+# for an approver in SignPath, and the signed .exe is "TorrentGlide-Setup".
+#
+# Repository settings (Settings → Secrets and variables → Actions):
+#   variables  SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG, SIGNPATH_POLICY_SLUG
+#   secret     SIGNPATH_API_TOKEN (a SignPath user with submitter rights)
+
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['host-v*']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      # Go cross-compiles the .exe; rqbit.exe comes from rqbit's GitHub release,
+      # checked against the sha256 GitHub publishes for it.
+      - name: Build TorrentGlide-Setup.exe
+        run: bun torrentglide-host/packages/build.ts --exe-only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # SignPath takes the file from GitHub's artifact storage, not from this job.
+      - name: Upload the unsigned .exe
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: TorrentGlide-Setup-unsigned
+          path: torrentglide-host/dist/TorrentGlide-Setup.exe
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          # Every release waits for a manual approval in SignPath.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Upload the signed .exe
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: TorrentGlide-Setup
+          path: signed/TorrentGlide-Setup.exe
+          if-no-files-found: error
